@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "rules": {
+    "naming_type": {
+      "severity": "error"
+    },
+    "naming_member": {
+      "severity": "error"
+    },
+    "naming_variable": {
+      "severity": "error"
+    },
+    "naming_namespace": {
+      "severity": "error"
+    },
+    "naming_file": {
+      "severity": "error"
+    },
+    "file_organization": {
+      "severity": "error"
+    },
+    "unused_import": {
+      "severity": "error"
+    },
+    "unused_local": {
+      "severity": "error"
+    },
+    "unused_parameter": {
+      "severity": "error"
+    },
+    "unreachable": {
+      "severity": "error"
+    },
+    "empty_catch": {
+      "severity": "error"
+    },
+    "identical_condition": {
+      "severity": "error"
+    },
+    "identical_branch": {
+      "severity": "error"
+    },
+    "naming": {
+      "severity": "error"
+    }
+  }
+}

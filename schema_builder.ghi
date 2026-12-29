@@ -1,0 +1,131 @@
+namespace arm092.migrations
+
+import os "go:os"
+import filepath "go:path/filepath"
+import regexp "go:regexp"
+import strings "go:strings"
+
+public class SchemaBuilder {
+	private dialect string
+
+	constructor(dialect string) {
+		if dialect != "sqlite" && dialect != "mysql" && dialect != "postgres" {
+			throw new MigrationError("Unsupported schema dialect: " + dialect)
+		}
+		this.dialect = dialect
+	}
+
+	public func integer(name string, nullable bool, primaryKey bool) Column {
+		return new Column(name, "INTEGER", nullable, primaryKey, this.dialect)
+	}
+
+	public func text(name string, nullable bool) Column {
+		return new Column(name, "TEXT", nullable, false, this.dialect)
+	}
+	public func real(name string, nullable bool) Column {
+		return new Column(name, "REAL", nullable, false, this.dialect)
+	}
+	public func blob(name string, nullable bool) Column {
+		return new Column(name, "BLOB", nullable, false, this.dialect)
+	}
+	public func numeric(name string, nullable bool) Column {
+		return new Column(name, "NUMERIC", nullable, false, this.dialect)
+	}
+	public func string(name string, length int, nullable bool) Column {
+		return new Column(name, "VARCHAR", nullable, false, this.dialect, length)
+	}
+
+	public func createTable(name string, columns []Column) SchemaChange {
+		table := schemaIdentifier(name, this.dialect)
+		if len(columns) == 0 {
+			throw new MigrationError("Table must contain at least one column")
+		}
+		definitions := []string{}
+		seen := map[string]bool{}
+		primary := false
+		for _, column := range columns {
+			if column.getDialect() != this.dialect {
+				throw new MigrationError("Column dialect does not match schema dialect")
+			}
+			key := strings.ToLower(column.getName())
+			if seen[key] {
+				throw new MigrationError("Duplicate table column: " + column.getName())
+			}
+			seen[key] = true
+			if column.isPrimary() {
+				if primary {
+					throw new MigrationError("Table has multiple primary keys: " + name)
+				}
+				primary = true
+			}
+			definitions = append(definitions, column.sql())
+		}
+
+		return new SchemaChange("CREATE TABLE " + table + " (" + strings.Join(definitions, ", ") + ")", "DROP TABLE " + table)
+	}
+
+	public func createIndex(name string, table string, columns []string, unique bool) SchemaChange {
+		index := schemaIdentifier(name, this.dialect)
+		tableName := schemaIdentifier(table, this.dialect)
+		if len(columns) == 0 {
+			throw new MigrationError("Index must contain at least one column")
+		}
+		quoted := []string{}
+		seen := map[string]bool{}
+		for _, column := range columns {
+			key := strings.ToLower(column)
+			if seen[key] {
+				throw new MigrationError("Duplicate index column: " + column)
+			}
+			seen[key] = true
+			quoted = append(quoted, schemaIdentifier(column, this.dialect))
+		}
+		prefix := "CREATE INDEX "
+		if unique {
+			prefix = "CREATE UNIQUE INDEX "
+		}
+
+		down := "DROP INDEX " + index
+		if this.dialect == "mysql" {
+			down += " ON " + tableName
+		}
+
+		return new SchemaChange(prefix + index + " ON " + tableName + " (" + strings.Join(quoted, ", ") + ")", down)
+	}
+
+	public func raw(up string, down string) SchemaChange {
+		return new SchemaChange(up, down)
+	}
+
+	public func write(directory string, filename string, changes []SchemaChange) {
+		if strings.TrimSpace(directory) == "" {
+			throw new MigrationError("Migration directory is required")
+		}
+		if !regexp.MatchString(`^[0-9]+_[a-z0-9_]+\.sql$`, filename) {
+			throw new MigrationError("Invalid SQL migration filename: " + filename)
+		}
+		if len(changes) == 0 {
+			throw new MigrationError("Migration must contain at least one change")
+		}
+		if this.dialect == "mysql" && len(changes) > 1 {
+			throw new MigrationError("MySQL migration files require one change because DDL is not transactional")
+		}
+		ups := []string{}
+		downs := []string{}
+		for _, change := range changes {
+			ups = append(ups, change.upSQL())
+		}
+		for i := len(changes) - 1; i >= 0; i-- {
+			downs = append(downs, changes[i].downSQL())
+		}
+		upPath := filepath.Join(directory, filename)
+		downPath := filepath.Join(directory, strings.TrimSuffix(filename, ".sql") + ".down.sql")
+		writeNewMigrationFile(upPath, strings.Join(ups, "\n") + "\n")
+		try {
+			writeNewMigrationFile(downPath, strings.Join(downs, "\n") + "\n")
+		} catch err MigrationError {
+			os.Remove(upPath)
+			throw err
+		}
+	}
+}

@@ -1,0 +1,10 @@
+namespace arm092.migrations
+
+private type Migration struct {
+	Name string
+	Version string
+	Up string
+	Down string
+	Checksum string
+	DownChecksum string
+}

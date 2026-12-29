@@ -1,0 +1,18 @@
+namespace arm092.migrations
+
+public class SchemaChange {
+	private up string
+	private down string
+
+	constructor(up string, down string) {
+		this.up = schemaStatement(up)
+		this.down = schemaStatement(down)
+	}
+
+	public func upSQL() string {
+		return this.up
+	}
+	public func downSQL() string {
+		return this.down
+	}
+}

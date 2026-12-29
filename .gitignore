@@ -3,3 +3,5 @@
 work/
 outputs/
 *.md
+!README.md
+!CHANGELOG.md

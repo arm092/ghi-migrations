@@ -1,0 +1,46 @@
+namespace arm092.migrations
+
+import os "go:os"
+import regexp "go:regexp"
+import strings "go:strings"
+
+private func schemaIdentifier(name string, dialect string) string {
+	if !regexp.MatchString(`^[A-Za-z_][A-Za-z0-9_]*$`, name) {
+		throw new MigrationError("Invalid schema identifier: " + name)
+	}
+
+	if dialect == "mysql" {
+		return "`" + name + "`"
+	}
+
+	return "\"" + name + "\""
+}
+
+private func schemaStatement(statement string) string {
+	statement = strings.TrimSpace(statement)
+	if statement == "" {
+		throw new MigrationError("Schema statement cannot be empty")
+	}
+	if !strings.HasSuffix(statement, ";") {
+		statement += ";"
+	}
+
+	return statement
+}
+
+private func writeNewMigrationFile(path string, statement string) {
+	var file * os.File
+	try {
+		file = os.OpenFile(path, os.O_WRONLY | os.O_CREATE | os.O_EXCL, 0600)
+	} catch err GoError {
+		throw new MigrationError("Cannot create migration file " + path + ": " + err.message)
+	}
+	try {
+		file.Write([]byte(statement))
+		file.Close()
+	} catch err GoError {
+		file.Close()
+		os.Remove(path)
+		throw new MigrationError("Cannot write migration file " + path + ": " + err.message)
+	}
+}
