@@ -3,7 +3,7 @@
 Apply and roll back SQL migrations on SQLite, MySQL and PostgreSQL. Track checksums and build reversible schema changes. Requires Ghi 1.0.0.
 
 ```sh
-mojave add arm092/migrations https://github.com/arm092/ghi-migrations.git v0.5.0
+mojave add arm092/migrations https://github.com/arm092/ghi-migrations.git v0.5.1
 ```
 
 Create a directory containing ordered SQL files, for example
@@ -29,3 +29,5 @@ MySQL DDL can commit implicitly. Keep each MySQL migration to one change.
 
 Run `mojave install`, `ghi lint .` and `ghi test -v .`. Set GHI_TEST_MYSQL_DSN
 and GHI_TEST_POSTGRES_DSN only for disposable databases. Tests drop tables.
+
+Requires Mojave 1.0.0 and a compiler embedding Mojave 1.0.0 for named libraries.

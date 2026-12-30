@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.5.1
+
+Declare the canonical library name required by Mojave 1.0.0.
+
 ## v0.5.0
 
 Apply and roll back SQL migrations on SQLite, MySQL and PostgreSQL. Track checksums and build reversible schema changes.
